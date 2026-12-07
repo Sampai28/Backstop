@@ -24,13 +24,18 @@ def lead_time_draws(n, rng, mean=policy.DC_LEAD_MEAN, sd=policy.DC_LEAD_SD):
     return np.maximum(policy.DC_LEAD_MIN, np.rint(raw)).astype(int)
 
 
-def simulate_item(dmat, s_store, s_dc, leads, init=None):
+def simulate_item(dmat, s_store, s_dc, leads, init=None,
+                  refit_every=None, refit_fn=None):
     """One item, four stores, one DC, day by day.
 
     dmat is (days, stores) of integer demand. init carries on hand and the
     arrival schedule from an earlier run, which is how Stage 6 projects the
     next fortnight from where the test window left off. Without it the
     network starts full and empty of orders.
+
+    refit_fn, if given, is called every refit_every days with everything
+    observed so far and returns replacement order up to levels. It is handed
+    sales and demand separately because a real planner only sees sales.
     """
     T, n_stores = dmat.shape
     horizon = T + 60  # room for orders placed near the end to land
@@ -47,10 +52,15 @@ def simulate_item(dmat, s_store, s_dc, leads, init=None):
         store_in[:k] = init["store_in"][:k]
         dc_in[:k] = init["dc_in"][:k]
 
+    s_store = np.array(s_store, dtype=float)
+    s_dc = float(s_dc)
+
     sales = np.zeros((T, n_stores))
     lost = np.zeros((T, n_stores))
     store_oh_log = np.zeros((T, n_stores))
     dc_oh_log = np.zeros(T)
+    s_store_log = np.zeros((T, n_stores))
+    s_dc_log = np.zeros(T)
     unfilled = np.zeros(T)
     stockout_days = np.zeros(n_stores)
 
@@ -64,6 +74,11 @@ def simulate_item(dmat, s_store, s_dc, leads, init=None):
         lost[t] = d - sold
         store_oh -= sold
         stockout_days += (d > sold)
+
+        # Replanning happens at review time, on what has been observed up to
+        # and including today.
+        if refit_fn is not None and refit_every and t > 0 and t % refit_every == 0:
+            s_store, s_dc = refit_fn(t, sales[:t + 1], dmat[:t + 1])
 
         # Daily review at the stores. On order counts everything still in the
         # pipeline, otherwise the store reorders the same shortfall every day.
@@ -94,6 +109,8 @@ def simulate_item(dmat, s_store, s_dc, leads, init=None):
 
         store_oh_log[t] = store_oh
         dc_oh_log[t] = dc_oh
+        s_store_log[t] = s_store
+        s_dc_log[t] = s_dc
 
     return {
         "demand": dmat.sum(),
@@ -113,6 +130,8 @@ def simulate_item(dmat, s_store, s_dc, leads, init=None):
         "end_dc_pipeline": float(dc_in[T:].sum()),
         "end_store_in": store_in[T:].copy(),
         "end_dc_in": dc_in[T:].copy(),
+        "s_store": s_store_log,
+        "s_dc": s_dc_log,
     }
 
 
@@ -132,11 +151,13 @@ def _levels(stores_df, dc_df, item_id, pol, store_list=policy.STORES):
 
 
 def run(built, seed=SEED, dc_lead_mean=policy.DC_LEAD_MEAN,
-        dc_lead_sd=policy.DC_LEAD_SD, demand_shock=None, label="base"):
+        dc_lead_sd=policy.DC_LEAD_SD, demand_shock=None, label="base",
+        refit_every=None, refit_factory=None):
     """Simulate every item under both policies.
 
     demand_shock is (start_day, length, multiplier) applied to all stores, or
-    None. Stage 4 uses it.
+    None. Stage 4 uses it. refit_factory(item_id, policy) returns the
+    replanning function for that series, or None to leave levels frozen.
     """
     d = built["demand"]
     stores_df, dc_df = built["stores"], built["dc"]
@@ -160,7 +181,9 @@ def run(built, seed=SEED, dc_lead_mean=policy.DC_LEAD_MEAN,
 
         for pol in ["A", "B"]:
             s_store, s_dc = _levels(stores_df, dc_df, item_id, pol)
-            r = simulate_item(dmat, s_store, s_dc, leads)
+            fn = refit_factory(item_id, pol) if refit_factory else None
+            r = simulate_item(dmat, s_store, s_dc, leads,
+                              refit_every=refit_every, refit_fn=fn)
 
             store_hold = (r["store_oh"] * rates).sum()
             dc_hold = r["dc_oh"].sum() * dc_rate.loc[item_id]

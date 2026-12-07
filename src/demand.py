@@ -43,7 +43,9 @@ def pick_items(sales, day_cols, seed=SEED):
     window never influences which items are studied.
     """
     train_days, _ = split_days(day_cols)
-    recent_days = day_cols[-RECENT_DAYS:]
+    # Last year of TRAINING, not of the series. Cutting dead items on a window
+    # that reaches into the test period would be selecting on the answer.
+    recent_days = train_days[-RECENT_DAYS:]
 
     totals = sales.groupby("item_id", observed=True)[train_days].sum()
     mean_daily = totals.sum(axis=1) / len(train_days)
