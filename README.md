@@ -144,16 +144,6 @@ M5 CSVs go in `data/raw/`. The simulator has a sanity check that runs first:
 with constant demand and no lead time variability it must return a 100 percent
 fill rate, which catches any off by one in the ordering and arrival steps.
 
-## Not built yet
-
-- A real forecast. The re-fit is a trailing mean, so it has no trend, no
-  seasonality and no promotion effect, and it cannot anticipate anything.
-- A demand model that suits intermittent items. The normal approximation is
-  doing badly on the slow movers, which have coefficients of variation above 3.8
-  and are zero on 88 percent of days.
-- Stockout cost. I measure lost units but never price them, so there is no
-  total cost to optimise and no way to say what service level is correct, or
-  whether re-fitting weekly is worth what it costs.
-- Backorders at the warehouse. An unfilled store order is dropped and reissued
-  the next day rather than queued.
-- More than one warehouse, and anything about transport cost or order batching.
+The re-fit is a trailing mean, so it reacts to a level change but cannot
+anticipate one, and there is no stockout cost anywhere in the model, which is
+why it can show you the tradeoff curve but not pick a point on it.
