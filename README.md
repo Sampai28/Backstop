@@ -34,16 +34,19 @@ buffers out and holds the equivalent protection at the warehouse. Both use
 | units of demand lost | 4,919 | 10,538 |
 
 Policy B loses on both counts, which is not what the pooling argument predicts.
-It holds less safety stock on paper, 1,416 units against 1,598, but it ends up
-sitting on more inventory in practice and still serves worse.
+On paper it holds 1,416 units of safety stock against 1,598. Both policies keep
+the same warehouse buffer against the supplier, so the whole difference comes
+from the store buffers. In the simulation B still holds more stock, because it
+piles up at the warehouse while store shelves run empty.
 
-On the pooling arithmetic itself, consolidating the store safety stock cuts it
-by 37.9 percent. The square root of n rule says 50 percent for four locations.
+Looking only at the store buffers, pooling them cuts that part of the safety
+stock by 37.9 percent. The square root of n rule says 50 percent for four locations.
 The gap is store to store correlation, which averages 0.22 for the fast movers
 and does not disappear the way the rule assumes. For HOUSEHOLD_1_254 the real
 saving is 20.1 percent against a predicted 50.
 
-In cash the whole exercise is worth about $95 a year across all 30 items. These
+On paper, pooling the store buffers saves about $95 a year across all 30 items.
+For scale, Policy A costs $438 to hold over the 182 day test. These
 are cheap grocery and household goods and the safety stock on them is not where
 the money is. I would not have known that without costing it out.
 
@@ -55,8 +58,8 @@ the demand by construction, so when a store has a bad week the warehouse cannot
 react inside the store lead time. Centralising inventory only helps if you can
 also ship faster, and nothing in the pooling formula tells you that.
 
-Raising the service target barely helps. Going from an 85 percent target to 99
-percent moved the achieved fill rate from 78.3 to 90.3 and added 74 percent to
+Raising the service target barely helps. Under Policy A, going from an 85
+percent target to 99 percent moved the achieved fill rate from 78.3 to 90.3 and added 74 percent to
 the holding bill. The target is never met at any setting. For Policy B the line
 is almost flat, because the store lead time binds and no amount of warehouse
 stock relieves it.
@@ -87,8 +90,9 @@ noise, which is the honest cost of the policy.
 The part I did not expect is that it matters a great deal what the planner is
 allowed to see. A planner sees sales, and sales are censored by stockouts, so an
 item that has been short looks smaller than it is, which shrinks its safety
-stock, which makes it shorter still. Running the same re-fit on true demand
-rather than observed sales is worth another 2.0 points at a 91 day window. The
+stock, which makes it shorter still. Running the same re-fit on the full demand
+the simulator replays, rather than only the sales each store managed to make,
+is worth another 2.0 points at a 91 day window. The
 penalty shrinks to 0.9 points at 182 days, because a longer window still
 contains history from before the item went short. A short window on censored
 sales locks the mistake in, which is the opposite of the advice you would give
