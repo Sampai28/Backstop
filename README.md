@@ -108,16 +108,6 @@ M5 CSVs go in `data/raw/`. The simulator has a sanity check that runs first:
 with constant demand and no lead time variability it must return a 100 percent
 fill rate, which catches any off by one in the ordering and arrival steps.
 
-## Not built yet
-
-- Any forecasting. Demand is a fitted mean and standard deviation, held fixed
-  for 182 days. Given what the drift analysis found, a rolling re-fit is the
-  single change most likely to improve service.
-- A demand model that suits intermittent items. The normal approximation is
-  doing badly on the slow movers, which have coefficients of variation above 4
-  and are zero on 88 percent of days.
-- Stockout cost. I measure lost units but never price them, so there is no
-  total cost to optimise and no way to say what service level is correct.
-- Backorders at the warehouse. An unfilled store order is dropped and reissued
-  the next day rather than queued.
-- More than one warehouse, and anything about transport cost or order batching.
+Demand is a mean and a standard deviation fitted once and held fixed for the
+whole test window, which is what the drift result above is measuring. A rolling
+re-fit is the next thing I would build.
